@@ -1,0 +1,49 @@
+
+const jwt = require('jsonwebtoken');
+
+// Verificar que el usuario tenga un token válido
+const verificarToken = (req, res, next) => {
+    try {
+        const encabezado = req.headers.authorization;
+
+        if (!encabezado || !encabezado.startsWith('Bearer ')) {
+            return res.status(401).json({
+                mensaje: 'Acceso denegado. Debe iniciar sesión.'
+            });
+        }
+
+        const token = encabezado.split(' ')[1];
+
+        const datosUsuario = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
+        req.usuario = datosUsuario;
+
+        next();
+
+    } catch (error) {
+        return res.status(401).json({
+            mensaje: 'Token inválido o vencido. Inicie sesión nuevamente.'
+        });
+    }
+};
+
+// Verificar que el usuario tenga el rol requerido
+const verificarRol = (...rolesPermitidos) => {
+    return (req, res, next) => {
+        if (!req.usuario || !rolesPermitidos.includes(req.usuario.rol)) {
+            return res.status(403).json({
+                mensaje: 'No tiene permisos para realizar esta operación.'
+            });
+        }
+
+        next();
+    };
+};
+
+module.exports = {
+    verificarToken,
+    verificarRol
+};
